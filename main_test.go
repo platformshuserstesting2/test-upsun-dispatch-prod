@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 )
@@ -61,9 +62,16 @@ func TestCountConcurrently(t *testing.T) {
 	}
 }
 
-func TestTickUntilDoneCancelled(t *testing.T) {
-	before := runtime.NumGoroutine()
+// tickGoroutineRunning reports whether a goroutine started by TickUntilDone
+// is still alive. Unlike a global goroutine count, it is not affected by
+// goroutines left over from other tests.
+func tickGoroutineRunning() bool {
+	buf := make([]byte, 1<<20)
+	buf = buf[:runtime.Stack(buf, true)]
+	return strings.Contains(string(buf), "main.TickUntilDone.func")
+}
 
+func TestTickUntilDoneCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	_, err := TickUntilDone(ctx, time.Millisecond)
@@ -71,14 +79,23 @@ func TestTickUntilDoneCancelled(t *testing.T) {
 		t.Fatalf("err = %v, want context.Canceled", err)
 	}
 
-	// The goroutine closes its channel on exit; allow the runtime a moment
-	// to reflect that in the goroutine count.
+	// The goroutine's last step is closing its channel; give it a moment to
+	// return.
 	deadline := time.Now().Add(5 * time.Second)
-	for runtime.NumGoroutine() > before && time.Now().Before(deadline) {
+	for tickGoroutineRunning() && time.Now().Before(deadline) {
 		runtime.Gosched()
 	}
-	if after := runtime.NumGoroutine(); after > before {
-		t.Errorf("goroutine leak: %d before, %d after", before, after)
+	if tickGoroutineRunning() {
+		t.Error("goroutine leak: TickUntilDone goroutine still running")
+	}
+}
+
+func TestTickUntilDoneInvalidInterval(t *testing.T) {
+	for _, interval := range []time.Duration{0, -time.Millisecond} {
+		n, err := TickUntilDone(context.Background(), interval)
+		if err == nil || n != 0 {
+			t.Errorf("TickUntilDone(ctx, %v) = %d, %v; want 0 and an error", interval, n, err)
+		}
 	}
 }
 

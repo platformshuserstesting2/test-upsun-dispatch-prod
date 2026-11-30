@@ -54,7 +54,12 @@ func RunWorkerPool(numWorkers int, inputs []int) []Result {
 	for r := range results {
 		out = append(out, r)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Input < out[j].Input })
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Input != out[j].Input {
+			return out[i].Input < out[j].Input
+		}
+		return out[i].WorkerID < out[j].WorkerID
+	})
 	return out
 }
 
@@ -82,26 +87,31 @@ func CountConcurrently(goroutines, incrementsEach int) int {
 }
 
 // TickUntilDone counts ticks at the given interval in a goroutine until ctx is
-// done, then returns the number of ticks seen and ctx's error. The goroutine
-// always exits before the function returns.
+// done, then returns the number of ticks seen and ctx's error. The interval
+// must be positive; otherwise it returns 0 and an error. The goroutine has
+// stopped its ticker and finished its loop before the function returns; its
+// final step is closing an internal channel, after which it exits.
 func TickUntilDone(ctx context.Context, interval time.Duration) (int, error) {
-	ticks := make(chan int, 1)
+	if interval <= 0 {
+		return 0, fmt.Errorf("TickUntilDone: non-positive interval %v", interval)
+	}
+	var n int
+	done := make(chan struct{})
 	go func() {
-		defer close(ticks)
+		defer close(done) // runs last, after the ticker is stopped
 		t := time.NewTicker(interval)
 		defer t.Stop()
-		n := 0
 		for {
 			select {
 			case <-ctx.Done():
-				ticks <- n
 				return
 			case <-t.C:
 				n++
 			}
 		}
 	}()
-	return <-ticks, ctx.Err()
+	<-done // happens-before: n is safe to read
+	return n, ctx.Err()
 }
 
 func main() {
