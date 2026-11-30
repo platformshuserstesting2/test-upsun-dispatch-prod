@@ -63,9 +63,9 @@ func RunWorkerPool(numWorkers int, inputs []int) []Result {
 	return out
 }
 
-// CountConcurrently starts the given number of goroutines, each incrementing a
+// CountConcurrentlyTest starts the given number of goroutines, each incrementing a
 // shared counter incrementsEach times under a mutex, and returns the total.
-func CountConcurrently(goroutines, incrementsEach int) int {
+func CountConcurrentlyTest(goroutines, incrementsEach int) int {
 	var (
 		mu      sync.Mutex
 		wg      sync.WaitGroup
@@ -124,7 +124,7 @@ func main() {
 
 	const goroutines, increments = 50, 1000
 	fmt.Printf("Mutex counter: %d goroutines x %d increments = %d\n",
-		goroutines, increments, CountConcurrently(goroutines, increments))
+		goroutines, increments, CountConcurrentlyTest(goroutines, increments))
 
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
