@@ -9,9 +9,3 @@ Run it:
 ```sh
 go run .
 ```
-
-Run the tests with the race detector:
-
-```sh
-go test -race ./...
-```
