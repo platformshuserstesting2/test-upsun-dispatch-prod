@@ -26,9 +26,9 @@ func worker(id int, jobs <-chan int, results chan<- Result, wg *sync.WaitGroup) 
 	}
 }
 
-// RunWorkerPool processes inputs using numWorkers goroutines and returns the
+// RunWorkersPool processes inputs using numWorkers goroutines and returns the
 // results sorted by input. A numWorkers below 1 is treated as 1.
-func RunWorkerPool(numWorkers int, inputs []int) []Result {
+func RunWorkersPool(numWorkers int, inputs []int) []Result {
 	if numWorkers < 1 {
 		numWorkers = 1
 	}
@@ -118,7 +118,7 @@ func main() {
 	inputs := []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
 
 	fmt.Println("Worker pool (3 workers, 10 jobs):")
-	for _, r := range RunWorkerPool(3, inputs) {
+	for _, r := range RunWorkersPool(3, inputs) {
 		fmt.Printf("  %d squared = %d\n", r.Input, r.Output)
 	}
 
