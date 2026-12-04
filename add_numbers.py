@@ -62,10 +62,11 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
     try:
-        total = add_numbers(args.numbers)
+        # str() of an int with more than 4300 digits raises ValueError.
+        text = str(add_numbers(args.numbers))
     except ValueError as exc:
         parser.error(str(exc))
-    print(total)
+    print(text)
 
 
 if __name__ == "__main__":
