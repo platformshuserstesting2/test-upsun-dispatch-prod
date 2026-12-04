@@ -28,8 +28,15 @@ def add_numbers(numbers):
     """Return the sum of an iterable of numbers.
 
     The result is an int when every input is an int, otherwise a float.
+    Raises ValueError if the total is not a finite number.
     """
-    return sum(numbers)
+    try:
+        total = sum(numbers)
+    except OverflowError:
+        raise ValueError("sum is too large")
+    if isinstance(total, float) and not math.isfinite(total):
+        raise ValueError("sum is not a finite number")
+    return total
 
 
 def main(argv=None):
@@ -41,12 +48,17 @@ def main(argv=None):
         help="integers or floats to add",
     )
     # Older Pythons (before 3.14) don't treat exponent forms like -1e5 as
-    # negative numbers and would reject them as unknown options.
+    # negative numbers and would reject them as unknown options. Underscores
+    # are allowed so that -1_000 is read like 1_000.
     parser._negative_number_matcher = re.compile(
-        r"^-(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$"
+        r"^-(\d+(_\d+)*\.?(\d+(_\d+)*)?|\.\d+(_\d+)*)([eE][+-]?\d+(_\d+)*)?$"
     )
     args = parser.parse_args(argv)
-    print(add_numbers(args.numbers))
+    try:
+        total = add_numbers(args.numbers)
+    except ValueError as exc:
+        parser.error(str(exc))
+    print(total)
 
 
 if __name__ == "__main__":
