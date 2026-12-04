@@ -7,6 +7,7 @@ Usage:
 import argparse
 import math
 import re
+from fractions import Fraction
 
 
 def parse_number(text):
@@ -30,11 +31,17 @@ def add_numbers(numbers):
     The result is an int when every input is an int, otherwise a float.
     Raises ValueError if the total is not a finite number.
     """
+    numbers = list(numbers)
+    floats = [n for n in numbers if isinstance(n, float)]
+    int_total = sum(n for n in numbers if not isinstance(n, float))
+    if not floats:
+        return int_total
+    # Add exactly so an intermediate overflow can't reject a finite total.
     try:
-        total = sum(numbers)
+        total = float(sum(map(Fraction, floats)) + int_total)
     except OverflowError:
         raise ValueError("sum is too large")
-    if isinstance(total, float) and not math.isfinite(total):
+    if not math.isfinite(total):
         raise ValueError("sum is not a finite number")
     return total
 
@@ -51,7 +58,7 @@ def main(argv=None):
     # negative numbers and would reject them as unknown options. Underscores
     # are allowed so that -1_000 is read like 1_000.
     parser._negative_number_matcher = re.compile(
-        r"^-(\d+(_\d+)*\.?(\d+(_\d+)*)?|\.\d+(_\d+)*)([eE][+-]?\d+(_\d+)*)?$"
+        r"^-(\d+(_\d+)*(\.(\d+(_\d+)*)?)?|\.\d+(_\d+)*)([eE][+-]?\d+(_\d+)*)?$"
     )
     args = parser.parse_args(argv)
     try:
