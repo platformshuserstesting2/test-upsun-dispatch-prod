@@ -18,5 +18,3 @@ from add_numbers import add_numbers
 
 add_numbers([1, 2, 3])  # 6
 ```
-
-Run the tests with `python3 -m unittest -v`.
